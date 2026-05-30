@@ -30,6 +30,7 @@ type Lang = {
   name: string;
   native: string;
   sample: string;
+  bcp47: string;
 };
 
 const LANGUAGES: Lang[] = [
