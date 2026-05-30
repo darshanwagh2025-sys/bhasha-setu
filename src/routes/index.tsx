@@ -291,22 +291,38 @@ function Index() {
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {targetLang.native}
               </span>
-              <button
-                type="button"
-                onClick={handleCopy}
-                disabled={!output}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" /> Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" /> Copy
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSpeak}
+                  disabled={!output}
+                  aria-label={speaking ? "Stop speech" : "Read translation aloud"}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    speaking
+                      ? "border-transparent bg-[var(--india-green)] text-white"
+                      : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  }`}
+                >
+                  {speaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                  {speaking ? "Stop" : "Listen"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  disabled={!output}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" /> Copy
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
             <div className="relative h-64 w-full overflow-auto text-lg leading-relaxed">
               {loading ? (
