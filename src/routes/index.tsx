@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
-import { ArrowLeftRight, Copy, Check, Loader2, Languages, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeftRight, Copy, Check, Loader2, Languages, Sparkles, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import { translateText } from "@/lib/translate.functions";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
@@ -30,19 +30,20 @@ type Lang = {
   name: string;
   native: string;
   sample: string;
+  bcp47: string;
 };
 
 const LANGUAGES: Lang[] = [
-  { code: "en", name: "English", native: "English", sample: "Aa" },
-  { code: "hi", name: "Hindi", native: "हिन्दी", sample: "अ" },
-  { code: "mr", name: "Marathi", native: "मराठी", sample: "अ" },
-  { code: "ta", name: "Tamil", native: "தமிழ்", sample: "அ" },
-  { code: "te", name: "Telugu", native: "తెలుగు", sample: "అ" },
-  { code: "bn", name: "Bengali", native: "বাংলা", sample: "অ" },
-  { code: "gu", name: "Gujarati", native: "ગુજરાતી", sample: "અ" },
-  { code: "kn", name: "Kannada", native: "ಕನ್ನಡ", sample: "ಅ" },
-  { code: "ml", name: "Malayalam", native: "മലയാളം", sample: "അ" },
-  { code: "pa", name: "Punjabi", native: "ਪੰਜਾਬੀ", sample: "ਅ" },
+  { code: "en", name: "English", native: "English", sample: "Aa", bcp47: "en-IN" },
+  { code: "hi", name: "Hindi", native: "हिन्दी", sample: "अ", bcp47: "hi-IN" },
+  { code: "mr", name: "Marathi", native: "मराठी", sample: "अ", bcp47: "mr-IN" },
+  { code: "ta", name: "Tamil", native: "தமிழ்", sample: "அ", bcp47: "ta-IN" },
+  { code: "te", name: "Telugu", native: "తెలుగు", sample: "అ", bcp47: "te-IN" },
+  { code: "bn", name: "Bengali", native: "বাংলা", sample: "অ", bcp47: "bn-IN" },
+  { code: "gu", name: "Gujarati", native: "ગુજરાતી", sample: "અ", bcp47: "gu-IN" },
+  { code: "kn", name: "Kannada", native: "ಕನ್ನಡ", sample: "ಅ", bcp47: "kn-IN" },
+  { code: "ml", name: "Malayalam", native: "മലയാളം", sample: "അ", bcp47: "ml-IN" },
+  { code: "pa", name: "Punjabi", native: "ਪੰਜਾਬੀ", sample: "ਅ", bcp47: "pa-IN" },
 ];
 
 const MAX_CHARS = 5000;
@@ -55,6 +56,16 @@ function Index() {
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const recognitionRef = useRef<any>(null);
+
+  useEffect(() => {
+    return () => {
+      try { recognitionRef.current?.stop(); } catch {}
+      if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    };
+  }, []);
 
   const sourceLang = useMemo(() => LANGUAGES.find((l) => l.code === source)!, [source]);
   const targetLang = useMemo(() => LANGUAGES.find((l) => l.code === target)!, [target]);
@@ -97,6 +108,75 @@ function Index() {
     setCopied(true);
     toast.success("Copied to clipboard");
     setTimeout(() => setCopied(false), 1500);
+  };
+
+  const handleMic = () => {
+    if (listening) {
+      try { recognitionRef.current?.stop(); } catch {}
+      setListening(false);
+      return;
+    }
+    const SR: any =
+      (typeof window !== "undefined" &&
+        ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)) ||
+      null;
+    if (!SR) {
+      toast.error("Voice input is not supported in this browser.");
+      return;
+    }
+    const rec = new SR();
+    rec.lang = sourceLang.bcp47;
+    rec.interimResults = true;
+    rec.continuous = false;
+    let finalText = "";
+    rec.onresult = (e: any) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      setText(((finalText + interim) as string).slice(0, MAX_CHARS));
+    };
+    rec.onerror = (e: any) => {
+      console.error("speech error", e);
+      toast.error(`Mic error: ${e.error ?? "unknown"}`);
+      setListening(false);
+    };
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    try {
+      rec.start();
+      setListening(true);
+    } catch (err) {
+      console.error(err);
+      setListening(false);
+    }
+  };
+
+  const handleSpeak = () => {
+    if (!output) return;
+    const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
+    if (!synth) {
+      toast.error("Speech is not supported in this browser.");
+      return;
+    }
+    if (speaking) {
+      synth.cancel();
+      setSpeaking(false);
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(output);
+    u.lang = targetLang.bcp47;
+    const voices = synth.getVoices();
+    const match = voices.find((v) => v.lang?.toLowerCase().startsWith(targetLang.bcp47.toLowerCase()))
+      || voices.find((v) => v.lang?.toLowerCase().startsWith(targetLang.code));
+    if (match) u.voice = match;
+    u.onend = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    synth.cancel();
+    synth.speak(u);
+    setSpeaking(true);
   };
 
   return (
@@ -161,17 +241,31 @@ function Index() {
               placeholder={`Type or paste text in ${sourceLang.name}…`}
               className="h-64 w-full resize-none bg-transparent text-lg leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/60"
             />
-            <div className="mt-3 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  setText("");
-                  setOutput("");
-                }}
-                className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                Clear
-              </button>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleMic}
+                  aria-label={listening ? "Stop recording" : "Start voice input"}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                    listening
+                      ? "border-transparent bg-[var(--saffron)] text-white shadow-md animate-pulse"
+                      : "border-border bg-card text-foreground hover:bg-secondary"
+                  }`}
+                >
+                  {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setText("");
+                    setOutput("");
+                  }}
+                  className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={handleTranslate}
@@ -197,22 +291,38 @@ function Index() {
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {targetLang.native}
               </span>
-              <button
-                type="button"
-                onClick={handleCopy}
-                disabled={!output}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" /> Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" /> Copy
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSpeak}
+                  disabled={!output}
+                  aria-label={speaking ? "Stop speech" : "Read translation aloud"}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    speaking
+                      ? "border-transparent bg-[var(--india-green)] text-white"
+                      : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  }`}
+                >
+                  {speaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                  {speaking ? "Stop" : "Listen"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  disabled={!output}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" /> Copy
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
             <div className="relative h-64 w-full overflow-auto text-lg leading-relaxed">
               {loading ? (
