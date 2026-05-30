@@ -241,17 +241,31 @@ function Index() {
               placeholder={`Type or paste text in ${sourceLang.name}…`}
               className="h-64 w-full resize-none bg-transparent text-lg leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/60"
             />
-            <div className="mt-3 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  setText("");
-                  setOutput("");
-                }}
-                className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                Clear
-              </button>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleMic}
+                  aria-label={listening ? "Stop recording" : "Start voice input"}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                    listening
+                      ? "border-transparent bg-[var(--saffron)] text-white shadow-md animate-pulse"
+                      : "border-border bg-card text-foreground hover:bg-secondary"
+                  }`}
+                >
+                  {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setText("");
+                    setOutput("");
+                  }}
+                  className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={handleTranslate}
