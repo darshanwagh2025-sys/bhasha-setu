@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
-import { ArrowLeftRight, Copy, Check, Loader2, Languages, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeftRight, Copy, Check, Loader2, Languages, Sparkles, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import { translateText } from "@/lib/translate.functions";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
