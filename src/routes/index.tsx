@@ -110,6 +110,75 @@ function Index() {
     setTimeout(() => setCopied(false), 1500);
   };
 
+  const handleMic = () => {
+    if (listening) {
+      try { recognitionRef.current?.stop(); } catch {}
+      setListening(false);
+      return;
+    }
+    const SR: any =
+      (typeof window !== "undefined" &&
+        ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)) ||
+      null;
+    if (!SR) {
+      toast.error("Voice input is not supported in this browser.");
+      return;
+    }
+    const rec = new SR();
+    rec.lang = sourceLang.bcp47;
+    rec.interimResults = true;
+    rec.continuous = false;
+    let finalText = "";
+    rec.onresult = (e: any) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      setText(((finalText + interim) as string).slice(0, MAX_CHARS));
+    };
+    rec.onerror = (e: any) => {
+      console.error("speech error", e);
+      toast.error(`Mic error: ${e.error ?? "unknown"}`);
+      setListening(false);
+    };
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    try {
+      rec.start();
+      setListening(true);
+    } catch (err) {
+      console.error(err);
+      setListening(false);
+    }
+  };
+
+  const handleSpeak = () => {
+    if (!output) return;
+    const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
+    if (!synth) {
+      toast.error("Speech is not supported in this browser.");
+      return;
+    }
+    if (speaking) {
+      synth.cancel();
+      setSpeaking(false);
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(output);
+    u.lang = targetLang.bcp47;
+    const voices = synth.getVoices();
+    const match = voices.find((v) => v.lang?.toLowerCase().startsWith(targetLang.bcp47.toLowerCase()))
+      || voices.find((v) => v.lang?.toLowerCase().startsWith(targetLang.code));
+    if (match) u.voice = match;
+    u.onend = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    synth.cancel();
+    synth.speak(u);
+    setSpeaking(true);
+  };
+
   return (
     <main className="min-h-screen w-full">
       <Toaster position="top-center" richColors />
