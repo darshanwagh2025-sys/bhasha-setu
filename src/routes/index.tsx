@@ -56,6 +56,16 @@ function Index() {
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const recognitionRef = useRef<any>(null);
+
+  useEffect(() => {
+    return () => {
+      try { recognitionRef.current?.stop(); } catch {}
+      if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    };
+  }, []);
 
   const sourceLang = useMemo(() => LANGUAGES.find((l) => l.code === source)!, [source]);
   const targetLang = useMemo(() => LANGUAGES.find((l) => l.code === target)!, [target]);
