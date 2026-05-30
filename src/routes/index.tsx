@@ -34,16 +34,16 @@ type Lang = {
 };
 
 const LANGUAGES: Lang[] = [
-  { code: "en", name: "English", native: "English", sample: "Aa" },
-  { code: "hi", name: "Hindi", native: "हिन्दी", sample: "अ" },
-  { code: "mr", name: "Marathi", native: "मराठी", sample: "अ" },
-  { code: "ta", name: "Tamil", native: "தமிழ்", sample: "அ" },
-  { code: "te", name: "Telugu", native: "తెలుగు", sample: "అ" },
-  { code: "bn", name: "Bengali", native: "বাংলা", sample: "অ" },
-  { code: "gu", name: "Gujarati", native: "ગુજરાતી", sample: "અ" },
-  { code: "kn", name: "Kannada", native: "ಕನ್ನಡ", sample: "ಅ" },
-  { code: "ml", name: "Malayalam", native: "മലയാളം", sample: "അ" },
-  { code: "pa", name: "Punjabi", native: "ਪੰਜਾਬੀ", sample: "ਅ" },
+  { code: "en", name: "English", native: "English", sample: "Aa", bcp47: "en-IN" },
+  { code: "hi", name: "Hindi", native: "हिन्दी", sample: "अ", bcp47: "hi-IN" },
+  { code: "mr", name: "Marathi", native: "मराठी", sample: "अ", bcp47: "mr-IN" },
+  { code: "ta", name: "Tamil", native: "தமிழ்", sample: "அ", bcp47: "ta-IN" },
+  { code: "te", name: "Telugu", native: "తెలుగు", sample: "అ", bcp47: "te-IN" },
+  { code: "bn", name: "Bengali", native: "বাংলা", sample: "অ", bcp47: "bn-IN" },
+  { code: "gu", name: "Gujarati", native: "ગુજરાતી", sample: "અ", bcp47: "gu-IN" },
+  { code: "kn", name: "Kannada", native: "ಕನ್ನಡ", sample: "ಅ", bcp47: "kn-IN" },
+  { code: "ml", name: "Malayalam", native: "മലയാളം", sample: "അ", bcp47: "ml-IN" },
+  { code: "pa", name: "Punjabi", native: "ਪੰਜਾਬੀ", sample: "ਅ", bcp47: "pa-IN" },
 ];
 
 const MAX_CHARS = 5000;
