@@ -4,7 +4,7 @@ A bridge across India's languages. BhashaSetu is an AI translator for English an
 
 ## Features
 
-- Translate between any two of the supported languages, in native script
+- Translate between any two of the supported languages, in any script
 - Voice input (speech to text)
 - Listen to the translation (text to speech)
 - Swap languages, copy output, clear text
